@@ -180,6 +180,20 @@ describe("relatório geral", () => {
     expect(joao.evolution).toBe(2);
   });
 
+  it("ignora critério desativado nas colunas e na média", () => {
+    const data = fixture();
+    data.criteria.push({ id: "old", scope: "aluno", name: "Autonomia", position: 9, version: 1, is_active: false });
+    data.sessions[0].evaluations[0].students[0].scores = { ...data.sessions[0].evaluations[0].students[0].scores, old: 10 };
+    const g = buildGeneralWorkbook(data, "2026-11-08");
+    const header = rowsOf(g.getWorksheet("Ranking alunos")!).find((r) => r[1] === "Aluno")!;
+    expect(header.some((h) => String(h).includes("Autonomia"))).toBe(false);
+    // nota antiga (10) fica fora: dia 1 = 2, dia 2 = 4 → média 3
+    expect(summarizeStudents(data, "2026-11-08").ranked[0].avg).toBe(3);
+    const daily = buildDailyWorkbook(data, "2026-11-04");
+    const dHeader = rowsOf(daily.getWorksheet("Alunos")!).find((r) => r[0] === "Aluno")!;
+    expect(dHeader.some((h) => String(h).includes("Autonomia"))).toBe(false);
+  });
+
   it("ignora acompanhamentos futuros", () => {
     const { sessions } = summarizeStudents(fixture(), "2026-11-05");
     expect(sessions.map((s) => s.date)).toEqual(["2026-11-04"]);

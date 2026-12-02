@@ -36,7 +36,7 @@ export type StudentSummary = {
  */
 export function summarizeStudents(data: ReportData, today = todayISO()) {
   const sessions = data.sessions.filter((s) => s.date <= today);
-  const studCrit = criteriaFor(data, sessions, "aluno");
+  const studCrit = criteriaFor(data, "aluno");
   const teamName = new Map(data.teams.map((t) => [t.id, t.name]));
 
   const ids = new Set<string>();
@@ -114,7 +114,7 @@ const positionTone = (v: unknown): Tone => (String(v).startsWith("🥇") || Stri
 export function buildGeneralWorkbook(data: ReportData, today = todayISO()): ExcelJS.Workbook {
   const wb = newWorkbook();
   const { sessions, studCrit, ranked, rest, minScored } = summarizeStudents(data, today);
-  const teamCrit = criteriaFor(data, sessions, "equipe");
+  const teamCrit = criteriaFor(data, "equipe");
   const period = sessions.length ? `De ${formatDate(sessions[0].date)} a ${formatDate(sessions[sessions.length - 1].date)}` : "Sem acompanhamentos registrados";
   const subtitle = [data.challenge.company, period, `${sessions.length} acompanhamento(s)`].filter(Boolean).join(" · ");
   const fmtPct = (v: number | null) => (v === null ? "—" : `${v}%`);

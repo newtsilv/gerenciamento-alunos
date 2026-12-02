@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { average } from "@/lib/domain/scores";
+import { average, activeScores } from "@/lib/domain/scores";
 import { teamSessionState } from "@/lib/domain/constants";
 import type { SessionTeam } from "@/components/sessions/session-teams";
 
@@ -23,7 +23,7 @@ export async function loadSessionTeams(sessionId: string, challengeId: string) {
       .order("name"),
     supabase
       .from("team_evaluations")
-      .select("id, team_id, status, monitor:profiles!team_evaluations_monitor_id_fkey(full_name), evaluation_scores(score), student_evaluations(id, followup_status)")
+      .select("id, team_id, status, monitor:profiles!team_evaluations_monitor_id_fkey(full_name), evaluation_scores(score, criterion:evaluation_criteria(is_active)), student_evaluations(id, followup_status)")
       .eq("session_id", sessionId),
     supabase
       .from("team_memberships")
@@ -51,7 +51,7 @@ export async function loadSessionTeams(sessionId: string, challengeId: string) {
         state: teamSessionState(e?.status),
         memberCount: memberCount.get(t.id) ?? 0,
         evaluatedStudents: e?.student_evaluations.length ?? 0,
-        average: e ? average(e.evaluation_scores.map((s) => s.score)) : null,
+        average: e ? average(activeScores(e.evaluation_scores)) : null,
         attention: e?.student_evaluations.filter((s) => s.followup_status && s.followup_status !== "evoluindo_bem").length ?? 0,
       };
     });

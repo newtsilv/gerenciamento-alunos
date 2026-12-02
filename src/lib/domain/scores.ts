@@ -39,3 +39,12 @@ export function formatDelta(value: number | null): string {
 export function isLowAverage(value: number | null): boolean {
   return value !== null && value < 5;
 }
+
+/**
+ * Notas que entram na média: só as de critérios ativos.
+ * Critérios desativados ficam guardados no histórico, mas não contam
+ * (as notas antigas foram convertidas para os critérios atuais).
+ */
+export function activeScores(list: { score: number | null; criterion?: { is_active: boolean } | null }[]): (number | null)[] {
+  return list.filter((s) => s.criterion?.is_active !== false).map((s) => s.score);
+}

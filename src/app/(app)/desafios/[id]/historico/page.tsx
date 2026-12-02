@@ -10,7 +10,7 @@ import { getChallenge, listTeams, membersByRole } from "@/lib/data/challenges";
 import { createClient } from "@/lib/supabase/server";
 import { EVALUATION_STATUS, FOLLOWUP_STATUS, FOLLOWUP_TONE, PREVIOUS_DIFFICULTY_STATUS, type FollowupStatus } from "@/lib/domain/constants";
 import { formatDate, isISODate } from "@/lib/domain/dates";
-import { average, formatAverage } from "@/lib/domain/scores";
+import { average, formatAverage, activeScores } from "@/lib/domain/scores";
 
 const str = (v: string | string[] | undefined) => (typeof v === "string" && v ? v : undefined);
 
@@ -25,7 +25,7 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
   let q = supabase
     .from("team_evaluations")
     .select(
-      "id, status, team_id, monitor_id, difficulties, next_steps, previous_difficulties_status, team:teams(name), session:monitoring_sessions!inner(id, session_date), monitor:profiles!team_evaluations_monitor_id_fkey(full_name), evaluation_scores(score), student_evaluations(student_id, followup_status, student:students(full_name))",
+      "id, status, team_id, monitor_id, difficulties, next_steps, previous_difficulties_status, team:teams(name), session:monitoring_sessions!inner(id, session_date), monitor:profiles!team_evaluations_monitor_id_fkey(full_name), evaluation_scores(score, criterion:evaluation_criteria(is_active)), student_evaluations(student_id, followup_status, student:students(full_name))",
     )
     .eq("challenge_id", id)
     .order("session(session_date)", { ascending: false })
@@ -74,7 +74,7 @@ export default async function HistoryPage({ params, searchParams }: PageProps<"/
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">{e.team?.name}</td>
                     <td className="px-4 py-3 whitespace-nowrap">{e.monitor?.full_name ?? "—"}</td>
-                    <td className="px-4 py-3 tabular-nums">{formatAverage(average(e.evaluation_scores.map((s) => s.score)))}</td>
+                    <td className="px-4 py-3 tabular-nums">{formatAverage(average(activeScores(e.evaluation_scores)))}</td>
                     <td className="max-w-md px-4 py-3">
                       {e.difficulties && <p className="line-clamp-2">{e.difficulties}</p>}
                       {e.next_steps && <p className="line-clamp-1 text-xs text-muted-foreground">→ {e.next_steps}</p>}

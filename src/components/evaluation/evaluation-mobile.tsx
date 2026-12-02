@@ -269,7 +269,7 @@ export function EvaluationMobile({
               {students.map((st) => {
                 const s = studentOf(st.id);
                 const open = st.id === openId;
-                const avg = average(studentCriteria.map((c) => toScore(s.scores, c.id)));
+                const avg = average(studentCriteria.filter((c) => c.is_active).map((c) => toScore(s.scores, c.id)));
                 const filled = studentCriteria.filter((c) => c.id in s.scores).length;
                 const prev = previous?.students[st.id];
                 return (

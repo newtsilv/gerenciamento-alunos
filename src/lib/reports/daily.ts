@@ -3,20 +3,16 @@ import { FOLLOWUP_STATUS, PREVIOUS_DIFFICULTY_STATUS, type FollowupStatus } from
 import { average } from "@/lib/domain/scores";
 import { formatDate } from "@/lib/domain/dates";
 import { addNote, addTable, newSheet, newWorkbook, type Column, type Tone } from "./excel";
-import type { ReportCriterion, ReportData, ReportSession, ReportStudentEval } from "./data";
+import type { ReportCriterion, ReportData, ReportStudentEval } from "./data";
 
 export const NOT_EVALUATED = "Não avaliado";
 
-export function criteriaFor(data: ReportData, sessions: ReportSession[], scope: "equipe" | "aluno"): ReportCriterion[] {
-  const used = new Set<string>();
-  for (const s of sessions)
-    for (const e of s.evaluations) {
-      if (scope === "equipe") Object.keys(e.scores).forEach((k) => used.add(k));
-      else e.students.forEach((st) => Object.keys(st.scores).forEach((k) => used.add(k)));
-    }
-  return data.criteria
-    .filter((c) => c.scope === scope && (c.is_active || used.has(c.id)))
-    .sort((a, b) => a.position - b.position || a.version - b.version);
+/**
+ * Critérios usados nas planilhas (colunas e médias): só os ativos.
+ * As notas dos critérios antigos foram convertidas para os atuais e ficam apenas no histórico.
+ */
+export function criteriaFor(data: ReportData, scope: "equipe" | "aluno"): ReportCriterion[] {
+  return data.criteria.filter((c) => c.scope === scope && c.is_active).sort((a, b) => a.position - b.position || a.version - b.version);
 }
 
 export function criterionLabel(c: ReportCriterion) {
@@ -78,8 +74,8 @@ export function buildDailyWorkbook(data: ReportData, date: string): ExcelJS.Work
   const evalByTeam = new Map(evals.map((e) => [e.team_id, e]));
   const teams = data.teams.filter((t) => t.active || evalByTeam.has(t.id));
   const roster = session?.roster ?? {};
-  const teamCrit = criteriaFor(data, session ? [session] : [], "equipe");
-  const studCrit = criteriaFor(data, session ? [session] : [], "aluno");
+  const teamCrit = criteriaFor(data, "equipe");
+  const studCrit = criteriaFor(data, "aluno");
   const dayLabel = formatDate(date, "EEEE, dd/MM/yyyy");
   const subtitle = [data.challenge.company, dayLabel].filter(Boolean).join(" · ");
 

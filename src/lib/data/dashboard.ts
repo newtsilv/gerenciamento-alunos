@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { average } from "@/lib/domain/scores";
+import { average, activeScores } from "@/lib/domain/scores";
 import { todayISO } from "@/lib/domain/dates";
 import type { FollowupStatus } from "@/lib/domain/constants";
 
@@ -68,7 +68,7 @@ export async function loadDashboard(filters: DashboardFilters) {
       ? supabase
           .from("team_evaluations")
           .select(
-            "id, team_id, challenge_id, session_id, status, monitor_id, difficulties, previous_difficulties_status, evaluation_scores(score), student_evaluations(student_id, followup_status, absent, evaluation_scores(score), student:students(full_name))",
+            "id, team_id, challenge_id, session_id, status, monitor_id, difficulties, previous_difficulties_status, evaluation_scores(score, criterion:evaluation_criteria(is_active)), student_evaluations(student_id, followup_status, absent, evaluation_scores(score, criterion:evaluation_criteria(is_active)), student:students(full_name))",
           )
           .in("session_id", sessions.map((s) => s.id))
           .in("team_id", teamIds)
@@ -114,8 +114,8 @@ export async function loadDashboard(filters: DashboardFilters) {
   for (const e of evals) {
     const date = sessionDate.get(e.session_id)!;
     const entry = byDate.get(date) ?? { team: [], student: [], count: 0 };
-    entry.team.push(...e.evaluation_scores.map((s) => s.score));
-    for (const se of e.student_evaluations) entry.student.push(...se.evaluation_scores.map((s) => s.score));
+    entry.team.push(...activeScores(e.evaluation_scores));
+    for (const se of e.student_evaluations) entry.student.push(...activeScores(se.evaluation_scores));
     entry.count += e.status === "concluida" ? 1 : 0;
     byDate.set(date, entry);
   }
@@ -158,7 +158,7 @@ export async function loadDashboard(filters: DashboardFilters) {
       .filter((se) => se.followup_status === "precisa_atencao" || se.followup_status === "necessita_intervencao")
       .filter((se) => !filters.situation || se.followup_status === filters.situation)
       .map((se) => ({ name: se.student?.full_name ?? "", status: se.followup_status as FollowupStatus }));
-    const avg = average(e.evaluation_scores.map((s) => s.score));
+    const avg = average(activeScores(e.evaluation_scores));
     const previousUnresolved = e.previous_difficulties_status === "nao_resolvidas";
     if (flagged.length || previousUnresolved || (avg !== null && avg < 2.5) || (filters.situation && flagged.length)) {
       if (filters.situation && !flagged.length) continue;

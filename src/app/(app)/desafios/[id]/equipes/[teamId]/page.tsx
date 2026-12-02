@@ -9,7 +9,7 @@ import { requireChallengeAccess } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { EVALUATION_STATUS, FOLLOWUP_STATUS, FOLLOWUP_TONE } from "@/lib/domain/constants";
 import { formatDate } from "@/lib/domain/dates";
-import { average, formatAverage } from "@/lib/domain/scores";
+import { average, formatAverage, activeScores } from "@/lib/domain/scores";
 
 export default async function TeamDetailPage({ params }: PageProps<"/desafios/[id]/equipes/[teamId]">) {
   const { id, teamId } = await params;
@@ -33,7 +33,7 @@ export default async function TeamDetailPage({ params }: PageProps<"/desafios/[i
     supabase
       .from("team_evaluations")
       .select(
-        "id, status, difficulties, next_steps, session:monitoring_sessions!inner(id, session_date), monitor:profiles!team_evaluations_monitor_id_fkey(full_name), evaluation_scores(score), student_evaluations(student_id, followup_status, student:students(full_name))",
+        "id, status, difficulties, next_steps, session:monitoring_sessions!inner(id, session_date), monitor:profiles!team_evaluations_monitor_id_fkey(full_name), evaluation_scores(score, criterion:evaluation_criteria(is_active)), student_evaluations(student_id, followup_status, student:students(full_name))",
       )
       .eq("team_id", teamId)
       .order("session(session_date)", { ascending: false }),
@@ -109,7 +109,7 @@ export default async function TeamDetailPage({ params }: PageProps<"/desafios/[i
                           <span className="font-medium group-hover:text-brand">{formatDate(e.session.session_date)}</span>
                           <span className="flex items-center gap-2 text-xs text-muted-foreground">
                             <StatusBadge tone={e.status === "concluida" ? "success" : "warning"}>{EVALUATION_STATUS[e.status]}</StatusBadge>
-                            Média {formatAverage(average(e.evaluation_scores.map((s) => s.score)))}
+                            Média {formatAverage(average(activeScores(e.evaluation_scores)))}
                             <ChevronRightIcon className="size-4" />
                           </span>
                         </div>

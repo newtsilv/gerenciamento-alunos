@@ -18,7 +18,7 @@ export async function rosterOn(supabase: ServerSupabase, teamId: string, date: s
 }
 
 const TEAM_EVAL_SELECT =
-  "id, status, monitor_id, developed, difficulties, deliveries_completed, next_steps, general_notes, previous_difficulties_status, previous_followup_notes, submitted_at, created_at, updated_at, monitor:profiles!team_evaluations_monitor_id_fkey(full_name), evaluation_scores(criterion_id, score), student_evaluations(id, student_id, absent, followup_status, activities, deliveries, commitments, notes, difficulty, guidance, evaluation_scores(criterion_id, score))";
+  "id, status, monitor_id, developed, difficulties, deliveries_completed, next_steps, general_notes, previous_difficulties_status, previous_followup_notes, submitted_at, created_at, updated_at, monitor:profiles!team_evaluations_monitor_id_fkey(full_name), evaluation_scores(criterion_id, score, criterion:evaluation_criteria(is_active)), student_evaluations(id, student_id, absent, followup_status, activities, deliveries, commitments, notes, difficulty, guidance, evaluation_scores(criterion_id, score, criterion:evaluation_criteria(is_active)))";
 
 export async function loadEvaluationContext(sessionId: string, teamId: string) {
   const supabase = await createClient();

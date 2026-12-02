@@ -244,7 +244,7 @@ export function EvaluationForm(props: EvaluationFormProps) {
     });
 
   // ---- indicadores
-  const teamAvg = average(teamCriteria.map((c) => toScore(state.team_scores, c.id)));
+  const teamAvg = average(teamCriteria.filter((c) => c.is_active).map((c) => toScore(state.team_scores, c.id)));
   const teamFilled = teamCriteria.filter((c) => c.id in state.team_scores).length;
   const evaluatedStudents = students.filter((st) => studentHasContent(state.students[st.id] ?? emptyStudent())).length;
   const missingTeamCriteria = teamCriteria.length - teamFilled;
@@ -537,7 +537,7 @@ export function EvaluationForm(props: EvaluationFormProps) {
                 <tbody className="divide-y">
                   {students.map((st) => {
                     const s = state.students[st.id] ?? emptyStudent();
-                    const avg = average(studentCriteria.map((c) => toScore(s.scores, c.id)));
+                    const avg = average(studentCriteria.filter((c) => c.is_active).map((c) => toScore(s.scores, c.id)));
                     const prev = previous?.students[st.id];
                     const open = activeStudent === st.id && !s.absent;
                     return (

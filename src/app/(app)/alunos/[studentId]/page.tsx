@@ -9,7 +9,7 @@ import { requireViewer, isCoordinatorAnywhere } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { FOLLOWUP_STATUS, FOLLOWUP_TONE } from "@/lib/domain/constants";
 import { formatDate } from "@/lib/domain/dates";
-import { average, formatAverage } from "@/lib/domain/scores";
+import { average, formatAverage, activeScores } from "@/lib/domain/scores";
 
 export default async function StudentPage({ params }: PageProps<"/alunos/[studentId]">) {
   const { studentId } = await params;
@@ -27,7 +27,7 @@ export default async function StudentPage({ params }: PageProps<"/alunos/[studen
     supabase
       .from("student_evaluations")
       .select(
-        "id, absent, followup_status, activities, deliveries, commitments, notes, difficulty, guidance, team:teams(id, name), evaluation_scores(score), team_evaluation:team_evaluations!inner(challenge_id, session:monitoring_sessions!inner(id, session_date), monitor:profiles!team_evaluations_monitor_id_fkey(full_name))",
+        "id, absent, followup_status, activities, deliveries, commitments, notes, difficulty, guidance, team:teams(id, name), evaluation_scores(score, criterion:evaluation_criteria(is_active)), team_evaluation:team_evaluations!inner(challenge_id, session:monitoring_sessions!inner(id, session_date), monitor:profiles!team_evaluations_monitor_id_fkey(full_name))",
       )
       .eq("student_id", studentId),
   ]);
@@ -76,7 +76,7 @@ export default async function StudentPage({ params }: PageProps<"/alunos/[studen
                       {formatDate(e.team_evaluation.session.session_date)} · {e.team?.name}
                     </Link>
                     <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                      {e.absent ? "Ausente" : `Nota ${formatAverage(average(e.evaluation_scores.map((s) => s.score)))}`}
+                      {e.absent ? "Ausente" : `Nota ${formatAverage(average(activeScores(e.evaluation_scores)))}`}
                       {e.followup_status && <StatusBadge tone={FOLLOWUP_TONE[e.followup_status]}>{FOLLOWUP_STATUS[e.followup_status]}</StatusBadge>}
                     </span>
                   </div>

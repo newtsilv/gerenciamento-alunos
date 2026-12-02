@@ -18,8 +18,8 @@ export function buildWeeklyWorkbook(data: ReportData, range: { start: string; en
   const wb = newWorkbook();
   // dias futuros da semana ainda não aconteceram: não entram nas contas
   const sessions = data.sessions.filter((s) => s.date >= range.start && s.date <= range.end && s.date <= today);
-  const teamCrit = criteriaFor(data, sessions, "equipe");
-  const studCrit = criteriaFor(data, sessions, "aluno");
+  const teamCrit = criteriaFor(data, "equipe");
+  const studCrit = criteriaFor(data, "aluno");
   const teams = data.teams.filter((t) => t.active || sessions.some((s) => s.evaluations.some((e) => e.team_id === t.id)));
   const teamName = new Map(data.teams.map((t) => [t.id, t.name]));
   const dateLabel = (d: string) => formatDate(d, "dd/MM (EEE)");

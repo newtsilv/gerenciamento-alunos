@@ -3,7 +3,7 @@ import { EvaluationForm, type EvaluationFormProps } from "@/components/evaluatio
 import { requireChallengeAccess } from "@/lib/auth";
 import { loadEvaluationContext } from "@/lib/data/evaluation";
 import { todayISO } from "@/lib/domain/dates";
-import { average } from "@/lib/domain/scores";
+import { average, activeScores } from "@/lib/domain/scores";
 
 export default async function EvaluationPage({ params }: PageProps<"/desafios/[id]/acompanhamentos/[sessionId]/[teamId]">) {
   const { id, sessionId, teamId } = await params;
@@ -54,14 +54,14 @@ export default async function EvaluationPage({ params }: PageProps<"/desafios/[i
     ? {
         date: prevSession?.session_date ?? "",
         monitorName: prev.monitor?.full_name ?? null,
-        teamAverage: average(prev.evaluation_scores.map((s) => s.score)),
+        teamAverage: average(activeScores(prev.evaluation_scores)),
         difficulties: prev.difficulties,
         nextSteps: prev.next_steps,
         developed: prev.developed,
         students: Object.fromEntries(
           prev.student_evaluations.map((se) => [
             se.student_id,
-            { followup_status: se.followup_status, difficulty: se.difficulty, average: average(se.evaluation_scores.map((s) => s.score)) },
+            { followup_status: se.followup_status, difficulty: se.difficulty, average: average(activeScores(se.evaluation_scores)) },
           ]),
         ),
       }
