@@ -2,7 +2,7 @@
 
 import { Stagger, StaggerItem } from "@/components/shared/motion";
 import { useMemo, useState } from "react";
-import { CalendarDaysIcon, CalendarRangeIcon, UsersIcon } from "lucide-react";
+import { CalendarDaysIcon, CalendarRangeIcon, TrophyIcon, UsersIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/shared/field";
 import { NativeSelect } from "@/components/shared/native-select";
@@ -35,7 +35,7 @@ export function ReportsForm({ challenges, today }: { challenges: Challenge[]; to
       </Field>
       </StaggerItem>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <StaggerItem as="section" className={card}>
           <Header icon={CalendarDaysIcon} title="Relatório diário" description="Resumo, avaliações individuais, avaliações das equipes e pendências de um dia." />
           <Field label="Data do acompanhamento">
@@ -67,6 +67,14 @@ export function ReportsForm({ challenges, today }: { challenges: Challenge[]; to
           </Field>
           <div className="mt-auto">
             <DownloadButton href={`/api/relatorios/semanal?desafio=${challengeId}&semana=${week}`} label="Baixar Excel semanal" disabled={!challengeId || !week} />
+          </div>
+        </StaggerItem>
+
+        <StaggerItem as="section" className={card}>
+          <Header icon={TrophyIcon} title="Relatório geral" description="Todo o desafio até hoje: ranking dos alunos que mais se destacaram, maiores evoluções, melhores por critério e ranking das equipes." />
+          <p className="text-sm text-muted-foreground">{pastSessions.length} acompanhamento(s) realizados</p>
+          <div className="mt-auto">
+            <DownloadButton href={`/api/relatorios/geral?desafio=${challengeId}`} label="Baixar Excel geral" disabled={!challengeId || pastSessions.length === 0} />
           </div>
         </StaggerItem>
 

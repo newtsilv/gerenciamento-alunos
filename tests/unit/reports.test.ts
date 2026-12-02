@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildDailyWorkbook, NOT_EVALUATED } from "@/lib/reports/daily";
 import { buildWeeklyWorkbook } from "@/lib/reports/weekly";
+import { buildGeneralWorkbook, summarizeStudents } from "@/lib/reports/general";
 import type { ReportData } from "@/lib/reports/data";
 
 const crit = (id: string, scope: "equipe" | "aluno", position: number) => ({ id, scope, name: `C-${id}`, position, version: 1, is_active: true });
@@ -129,5 +130,47 @@ describe("relatório semanal", () => {
     const partial = buildWeeklyWorkbook(fixture(), { start: "2026-11-02", end: "2026-11-08" }, "2026-11-05");
     const header = rowsOf(partial.getWorksheet("Equipes")!).find((r) => r[0] === "Equipe")!;
     expect(header.some((h) => String(h).includes("06/11"))).toBe(false);
+  });
+});
+
+describe("relatório geral", () => {
+  const wb = buildGeneralWorkbook(fixture(), "2026-11-08");
+
+  it("gera as abas de destaques e rankings", () => {
+    expect(wb.worksheets.map((w) => w.name)).toEqual(["Destaques", "Ranking alunos", "Ranking equipes"]);
+  });
+
+  it("ranqueia pela média dos acompanhamentos, sem contar N/O", () => {
+    const { ranked } = summarizeStudents(fixture(), "2026-11-08");
+    // João: dia 1 = 2 (a2 N/O), dia 2 = 4 → média 3, evolução +2
+    expect(ranked.map((s) => s.name)).toEqual(["João"]);
+    expect(ranked[0].avg).toBe(3);
+    expect(ranked[0].evolution).toBe(2);
+    expect(ranked[0].team).toBe("Equipe 04");
+  });
+
+  it("aluno sem nota fica fora do ranking e não vira zero", () => {
+    const rows = rowsOf(wb.getWorksheet("Ranking alunos")!);
+    const maria = rows.find((r) => r[1] === "Maria")!;
+    expect(maria[0]).toBe("—");
+    expect(maria[3]).toBe(NOT_EVALUATED); // coluna "Média geral"
+  });
+
+  it("exige um mínimo de acompanhamentos para entrar no ranking", () => {
+    const data = fixture();
+    // Maria tira 10 em um único dia: não pode passar na frente de quem tem dois dias de nota
+    data.sessions[0].evaluations[0].students.push({ student_id: "s2", team_id: "t1", absent: false, followup_status: null, activities: "", deliveries: "", commitments: "", notes: "", difficulty: "", guidance: "", scores: { a1: 10, a2: 10 } });
+    // terceiro dia com nota para João: mínimo passa a ser 2 acompanhamentos
+    const d2 = data.sessions[1];
+    data.sessions.push({ ...d2, id: "d3", date: "2026-11-11", evaluations: d2.evaluations.map((e) => ({ ...e, id: "te3" })) });
+    const { ranked, rest, minScored } = summarizeStudents(data, "2026-11-12");
+    expect(minScored).toBe(2);
+    expect(ranked.map((s) => s.name)).toEqual(["João"]);
+    expect(rest.map((s) => s.name)).toEqual(["Maria"]);
+  });
+
+  it("ignora acompanhamentos futuros", () => {
+    const { sessions } = summarizeStudents(fixture(), "2026-11-05");
+    expect(sessions.map((s) => s.date)).toEqual(["2026-11-04"]);
   });
 });
