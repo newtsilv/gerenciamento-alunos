@@ -13,9 +13,9 @@ export type StudentSummary = {
   id: string;
   name: string;
   team: string;
-  /** média das médias de cada acompanhamento (cada dia pesa igual) */
+  /** média das médias de cada acompanhamento (cada dia pesa igual; falta conta como 0) */
   avg: number | null;
-  /** acompanhamentos com nota */
+  /** acompanhamentos com nota (inclui as faltas, que valem 0) */
   scored: number;
   /** acompanhamentos em que o aluno foi avaliado (presente ou ausente) */
   evaluated: number;
@@ -70,22 +70,25 @@ export function summarizeStudents(data: ReportData, today = todayISO()) {
   const summaries: StudentSummary[] = [...ids].map((sid) => {
     const evs = evalsOf(sid);
     const present = evs.filter((e) => !e.absent);
-    const avgs = present.map((e) => average(studCrit.map((c) => e.scores[c.id]))).filter((v): v is number => v !== null);
+    // falta vale 0 no ranking; N/O e dias sem registro continuam fora da conta
+    const dayAvgs = evs.map((e) => (e.absent ? 0 : average(studCrit.map((c) => e.scores[c.id])))).filter((v): v is number => v !== null);
     const byCriterion: Record<string, number | null> = {};
-    for (const c of studCrit) byCriterion[c.id] = average(present.map((e) => e.scores[c.id]));
-    const first = avgs[0] ?? null;
-    const last = avgs.length ? avgs[avgs.length - 1] : null;
+    for (const c of studCrit) byCriterion[c.id] = average(evs.map((e) => (e.absent ? 0 : e.scores[c.id])));
+    // evolução compara só dias em que o aluno estava presente
+    const presentAvgs = present.map((e) => average(studCrit.map((c) => e.scores[c.id]))).filter((v): v is number => v !== null);
+    const first = presentAvgs[0] ?? null;
+    const last = presentAvgs.length ? presentAvgs[presentAvgs.length - 1] : null;
     return {
       id: sid,
       name: data.students[sid]?.name ?? "—",
       team: currentTeam(sid),
-      avg: average(avgs),
-      scored: avgs.length,
+      avg: average(dayAvgs),
+      scored: dayAvgs.length,
       evaluated: evs.length,
       present: present.length,
       first,
       last,
-      evolution: avgs.length >= 2 ? delta(first, last) : null,
+      evolution: presentAvgs.length >= 2 ? delta(first, last) : null,
       goodCount: evs.filter((e) => e.followup_status === "evoluindo_bem").length,
       lastStatus: evs.length ? evs[evs.length - 1].followup_status : undefined,
       byCriterion,
@@ -115,7 +118,7 @@ export function buildGeneralWorkbook(data: ReportData, today = todayISO()): Exce
   const period = sessions.length ? `De ${formatDate(sessions[0].date)} a ${formatDate(sessions[sessions.length - 1].date)}` : "Sem acompanhamentos registrados";
   const subtitle = [data.challenge.company, period, `${sessions.length} acompanhamento(s)`].filter(Boolean).join(" · ");
   const fmtPct = (v: number | null) => (v === null ? "—" : `${v}%`);
-  const rankRuleNote = `Ranking: média das notas individuais de cada acompanhamento (N/O e ausências ficam fora). Entram alunos com pelo menos ${minScored} acompanhamento(s) com nota — metade do aluno mais avaliado.`;
+  const rankRuleNote = `Ranking: média das notas individuais de cada acompanhamento (falta conta como 0; N/O fica fora). Evolução compara só dias com presença. Entram alunos com pelo menos ${minScored} acompanhamento(s) com nota — metade do aluno mais avaliado.`;
 
   const studentCols: Column[] = [
     { header: "Posição", key: "pos", width: 10, kind: "pill", tone: positionTone },

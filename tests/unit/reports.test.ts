@@ -169,6 +169,17 @@ describe("relatório geral", () => {
     expect(rest.map((s) => s.name)).toEqual(["Maria"]);
   });
 
+  it("falta conta como 0 na média geral, mas não na evolução", () => {
+    const data = fixture();
+    const d2 = data.sessions[1];
+    data.sessions.push({ ...d2, id: "d3", date: "2026-11-11", evaluations: d2.evaluations.map((e) => ({ ...e, id: "te3", students: e.students.map((st) => ({ ...st, absent: true, scores: {} })) })) });
+    const joao = summarizeStudents(data, "2026-11-12").ranked.find((s) => s.name === "João")!;
+    // dias: 2, 4, falta (0) → média 2; evolução 2 → 4
+    expect(joao.avg).toBe(2);
+    expect(joao.scored).toBe(3);
+    expect(joao.evolution).toBe(2);
+  });
+
   it("ignora acompanhamentos futuros", () => {
     const { sessions } = summarizeStudents(fixture(), "2026-11-05");
     expect(sessions.map((s) => s.date)).toEqual(["2026-11-04"]);
